@@ -23,3 +23,11 @@ server:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+
+    app:
+  jwt:
+    secret: ${JWT_SECRET:MaintFlowSuperSecretKeyForJwtSigning2026BursaFactory!}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 saat
+  cors:
+    allowed-origins: ${FRONTEND_URL:http://localhost:5173}
