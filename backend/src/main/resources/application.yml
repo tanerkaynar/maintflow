@@ -25,7 +25,7 @@ springdoc:
     path: /swagger-ui.html
 
 
-    app:
+app:
   jwt:
     secret: ${JWT_SECRET:MaintFlowSuperSecretKeyForJwtSigning2026BursaFactory!}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 saat

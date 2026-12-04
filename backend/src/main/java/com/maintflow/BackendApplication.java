@@ -1,4 +1,4 @@
-package com.maintflow.backend;
+package com.maintflow;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
