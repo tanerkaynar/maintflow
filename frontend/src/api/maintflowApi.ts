@@ -5,6 +5,7 @@ import type {
   Machine,
   Priority,
   WorkOrder,
+  WorkOrderLog,
   WorkOrderStatus,
 } from '../types';
 
@@ -23,6 +24,15 @@ export const fetchMachines = async (): Promise<Machine[]> => {
   return data;
 };
 
+export const createMachine = async (payload: {
+  code: string;
+  name: string;
+  department: string;
+}): Promise<Machine> => {
+  const { data } = await api.post<Machine>('/machines', payload);
+  return data;
+};
+
 export const fetchWorkOrders = async (
   status?: WorkOrderStatus | '',
   priority?: Priority | ''
@@ -32,5 +42,49 @@ export const fetchWorkOrders = async (
   if (priority) params.priority = priority;
 
   const { data } = await api.get<WorkOrder[]>('/work-orders', { params });
+  return data;
+};
+
+export const fetchWorkOrderLogs = async (id: number): Promise<WorkOrderLog[]> => {
+  const { data } = await api.get<WorkOrderLog[]>(`/work-orders/${id}/logs`);
+  return data;
+};
+
+export const createWorkOrder = async (payload: {
+  machineId: number;
+  title: string;
+  description: string;
+  priority: Priority;
+}): Promise<WorkOrder> => {
+  const { data } = await api.post<WorkOrder>('/work-orders', payload);
+  return data;
+};
+
+export const assignWorkOrder = async (id: number): Promise<WorkOrder> => {
+  const { data } = await api.patch<WorkOrder>(`/work-orders/${id}/assign`);
+  return data;
+};
+
+export const submitWorkOrderApproval = async (
+  id: number,
+  resolutionNote: string
+): Promise<WorkOrder> => {
+  const { data } = await api.patch<WorkOrder>(`/work-orders/${id}/submit-approval`, {
+    resolutionNote,
+  });
+  return data;
+};
+
+export const approveWorkOrder = async (id: number, note?: string): Promise<WorkOrder> => {
+  const { data } = await api.patch<WorkOrder>(`/work-orders/${id}/approve`, {
+    note: note || '',
+  });
+  return data;
+};
+
+export const rejectWorkOrder = async (id: number, note: string): Promise<WorkOrder> => {
+  const { data } = await api.patch<WorkOrder>(`/work-orders/${id}/reject`, {
+    note,
+  });
   return data;
 };
