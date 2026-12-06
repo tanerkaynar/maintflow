@@ -1,0 +1,41 @@
+name: MaintFlow Backend CI
+
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'backend/**'
+
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+
+    steps:
+      - name: Depoyu çek (Checkout)
+        uses: actions/checkout@v4
+
+
+      - name: Java 17 kurulumu
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+
+      - name: Maven Wrapper çalıştırma izni ver
+        working-directory: backend
+        run: chmod +x mvnw
+
+
+      - name: JUnit ve Mockito testlerini çalıştır
+        working-directory: backend
+        run: ./mvnw test
