@@ -8,6 +8,9 @@ import {
   RefreshCw,
   Filter,
   Cpu,
+  Plus,
+  ChevronRight,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -32,18 +35,37 @@ import {
   STATUS_LABELS,
   formatDateTime,
 } from '../utils/labels';
+import CreateWorkOrderModal from '../components/CreateWorkOrderModal';
+import CreateMachineModal from '../components/CreateMachineModal';
+import WorkOrderDetailModal from '../components/WorkOrderDetailModal';
+
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
+
 
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
 
+
   const [statusFilter, setStatusFilter] = useState<WorkOrderStatus | ''>('');
   const [priorityFilter, setPriorityFilter] = useState<Priority | ''>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+
+  const [showCreateOrder, setShowCreateOrder] = useState(false);
+  const [showCreateMachine, setShowCreateMachine] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<WorkOrder | null>(null);
+
+
+  const showToastMessage = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
+  };
+
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -64,14 +86,20 @@ export default function DashboardPage() {
     }
   }, [statusFilter, priorityFilter]);
 
+
   useEffect(() => {
     loadData();
   }, [loadData]);
 
+
+  const canCreateWorkOrder = user?.role === 'OPERATOR' || user?.role === 'MANAGER';
+  const canCreateMachine = user?.role === 'MANAGER';
+
+
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Üst Navigasyon Çubuğu */}
-      <header className="bg-slate-900 text-white shadow-sm">
+      <header className="bg-slate-900 text-white shadow-sm sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-600 rounded-lg">
@@ -84,6 +112,7 @@ export default function DashboardPage() {
               </span>
             </div>
           </div>
+
 
           {user && (
             <div className="flex items-center gap-3">
@@ -108,12 +137,22 @@ export default function DashboardPage() {
         </div>
       </header>
 
+
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {toast && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center gap-2 shadow-xs">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+
         {error && (
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
             {error}
           </div>
         )}
+
 
         {/* 4 Özet KPI Kartı */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -144,15 +183,27 @@ export default function DashboardPage() {
           />
         </section>
 
+
         {/* Canlı Makine Durum Şeridi */}
         <section className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-slate-700">
-              Makine Parkuru Canlı Durumu
-            </h2>
-            <span className="text-xs text-slate-500">
-              Kritik arıza açıldığında makine otomatik duruşa (DOWN) geçer
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-700">
+                Makine Parkuru Canlı Durumu
+              </h2>
+              <p className="text-xs text-slate-500">
+                Kritik arıza açıldığında makine otomatik duruşa (DOWN) geçer; tüm kritik arızalar kapanınca tekrar çalışır (ACTIVE) olur.
+              </p>
+            </div>
+            {canCreateMachine && (
+              <button
+                onClick={() => setShowCreateMachine(true)}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Makine Ekle
+              </button>
+            )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {machines.map((m) => (
@@ -185,6 +236,7 @@ export default function DashboardPage() {
           </div>
         </section>
 
+
         {/* Filtreler ve İş Emirleri Tablosu */}
         <section className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -195,6 +247,7 @@ export default function DashboardPage() {
                 {workOrders.length} kayıt
               </span>
             </div>
+
 
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -209,6 +262,7 @@ export default function DashboardPage() {
                 <option value="CLOSED">Kapatıldı</option>
               </select>
 
+
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value as Priority | '')}
@@ -221,6 +275,7 @@ export default function DashboardPage() {
                 <option value="LOW">Düşük</option>
               </select>
 
+
               <button
                 onClick={loadData}
                 disabled={loading}
@@ -229,8 +284,20 @@ export default function DashboardPage() {
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                 Yenile
               </button>
+
+
+              {canCreateWorkOrder && (
+                <button
+                  onClick={() => setShowCreateOrder(true)}
+                  className="px-3.5 py-1.5 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Yeni Arıza Aç
+                </button>
+              )}
             </div>
           </div>
+
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -243,18 +310,19 @@ export default function DashboardPage() {
                   <th className="py-3 px-4">Durum</th>
                   <th className="py-3 px-4">Atanan Teknisyen</th>
                   <th className="py-3 px-4">Açılış Tarihi</th>
+                  <th className="py-3 px-4 text-right">Detay</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
                 {loading && workOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-slate-400">
+                    <td colSpan={8} className="py-10 text-center text-slate-400">
                       İş emirleri yükleniyor...
                     </td>
                   </tr>
                 ) : workOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-slate-400">
+                    <td colSpan={8} className="py-10 text-center text-slate-400">
                       Seçilen filtrelere uygun iş emri bulunamadı.
                     </td>
                   </tr>
@@ -262,7 +330,8 @@ export default function DashboardPage() {
                   workOrders.map((wo) => (
                     <tr
                       key={wo.id}
-                      className="hover:bg-slate-50 transition"
+                      onClick={() => setSelectedOrder(wo)}
+                      className="hover:bg-blue-50/50 transition cursor-pointer group"
                     >
                       <td className="py-3 px-4 font-mono text-xs text-slate-500">
                         #{wo.id}
@@ -274,7 +343,9 @@ export default function DashboardPage() {
                         <div className="text-xs text-slate-500">{wo.machineName}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-medium text-slate-900">{wo.title}</div>
+                        <div className="font-medium text-slate-900 group-hover:text-blue-700 transition">
+                          {wo.title}
+                        </div>
                         <div className="text-xs text-slate-500 truncate max-w-xs">
                           Bildiren: {wo.reportedByName}
                         </div>
@@ -301,6 +372,12 @@ export default function DashboardPage() {
                       <td className="py-3 px-4 text-xs text-slate-500">
                         {formatDateTime(wo.createdAt)}
                       </td>
+                      <td className="py-3 px-4 text-right">
+                        <span className="inline-flex items-center gap-0.5 text-xs font-medium text-blue-600 group-hover:translate-x-0.5 transition">
+                          İncele
+                          <ChevronRight className="w-4 h-4" />
+                        </span>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -309,9 +386,48 @@ export default function DashboardPage() {
           </div>
         </section>
       </main>
+
+
+      {/* Modallar */}
+      {showCreateOrder && (
+        <CreateWorkOrderModal
+          machines={machines}
+          onClose={() => setShowCreateOrder(false)}
+          onSuccess={(msg) => {
+            showToastMessage(msg);
+            loadData();
+          }}
+        />
+      )}
+
+
+      {showCreateMachine && (
+        <CreateMachineModal
+          onClose={() => setShowCreateMachine(false)}
+          onSuccess={(msg) => {
+            showToastMessage(msg);
+            loadData();
+          }}
+        />
+      )}
+
+
+      {selectedOrder && user && (
+        <WorkOrderDetailModal
+          workOrder={selectedOrder}
+          userRole={user.role}
+          onClose={() => setSelectedOrder(null)}
+          onUpdated={(updated, msg) => {
+            setSelectedOrder(updated);
+            showToastMessage(msg);
+            loadData();
+          }}
+        />
+      )}
     </div>
   );
 }
+
 
 function KpiCard({
   title,
