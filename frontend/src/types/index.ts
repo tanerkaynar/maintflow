@@ -65,3 +65,26 @@ export interface ApiError {
   error?: string;
   validationErrors?: Record<string, string>;
 }
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+}
+
+export interface MachineStats {
+  machineId: number;
+  machineCode: string;
+  machineName: string;
+  department: string;
+  machineStatus: MachineStatus;
+  totalOrders: number;
+  openOrders: number;
+  criticalOrders: number;
+  closedOrders: number;
+  avgResolutionHours: number;
+}

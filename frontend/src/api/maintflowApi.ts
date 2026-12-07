@@ -3,6 +3,8 @@ import type {
   AuthResponse,
   DashboardSummary,
   Machine,
+  MachineStats,
+  PageResponse,
   Priority,
   WorkOrder,
   WorkOrderLog,
@@ -33,17 +35,27 @@ export const createMachine = async (payload: {
   return data;
 };
 
-export const fetchWorkOrders = async (
-  status?: WorkOrderStatus | '',
-  priority?: Priority | ''
-): Promise<WorkOrder[]> => {
-  const params: Record<string, string> = {};
-  if (status) params.status = status;
-  if (priority) params.priority = priority;
-
-  const { data } = await api.get<WorkOrder[]>('/work-orders', { params });
+export const fetchMachineStats = async (): Promise<MachineStats[]> => {
+  const { data } = await api.get<MachineStats[]>('/dashboard/machine-stats');
   return data;
 };
+
+export const fetchWorkOrders = async (
+  status?: WorkOrderStatus | '',
+  priority?: Priority | '',
+  search?: string,
+  page = 0,
+  size = 20
+): Promise<PageResponse<WorkOrder>> => {
+  const params: Record<string, string | number> = { page, size };
+  if (status) params.status = status;
+  if (priority) params.priority = priority;
+  if (search && search.trim()) params.search = search.trim();
+
+  const { data } = await api.get<PageResponse<WorkOrder>>('/work-orders', { params });
+  return data;
+};
+
 
 export const fetchWorkOrderLogs = async (id: number): Promise<WorkOrderLog[]> => {
   const { data } = await api.get<WorkOrderLog[]>(`/work-orders/${id}/logs`);
