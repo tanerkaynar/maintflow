@@ -22,12 +22,16 @@ public class WorkOrderController {
     private final WorkOrderService workOrderService;
 
     @GetMapping
-    public ResponseEntity<List<WorkOrderResponse>> list(
+    public ResponseEntity<PageResponse<WorkOrderResponse>> list(
             @RequestParam(required = false) WorkOrderStatus status,
-            @RequestParam(required = false) Priority priority
+            @RequestParam(required = false) Priority priority,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
-        return ResponseEntity.ok(workOrderService.getWorkOrders(status, priority));
+        return ResponseEntity.ok(workOrderService.getWorkOrdersPaged(status, priority, search, page, size));
     }
+
 
     @GetMapping("/{id}")
     public ResponseEntity<WorkOrderResponse> getById(@PathVariable Long id) {

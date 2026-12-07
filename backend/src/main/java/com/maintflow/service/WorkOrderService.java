@@ -18,7 +18,8 @@ import com.maintflow.repository.WorkOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -268,4 +269,41 @@ public class WorkOrderService {
                 w.getClosedAt()
         );
     }
+
+
+    @Transactional(readOnly = true)
+    public PageResponse<WorkOrderResponse> getWorkOrdersPaged(
+            WorkOrderStatus status,
+            Priority priority,
+            String search,
+            int page,
+            int size
+    ) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 100);
+        String normalizedSearch = (search == null || search.isBlank()) ? "" : search.trim().toLowerCase();
+
+        Page<WorkOrder> result = workOrderRepository.findFilteredPaged(
+                status,
+                priority,
+                normalizedSearch,
+                PageRequest.of(safePage, safeSize)
+        );
+
+        List<WorkOrderResponse> content = result.getContent()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+
+        return new PageResponse<>(
+                content,
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.hasNext(),
+                result.hasPrevious()
+        );
+    }
+
 }

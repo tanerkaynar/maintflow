@@ -2,6 +2,7 @@ package com.maintflow.service;
 
 import com.maintflow.dto.CreateMachineRequest;
 import com.maintflow.dto.MachineResponse;
+import com.maintflow.dto.MachineStatsResponse;
 import com.maintflow.entity.Machine;
 import com.maintflow.entity.enums.MachineStatus;
 import com.maintflow.exception.BusinessRuleException;
@@ -54,4 +55,25 @@ public class MachineService {
                 m.getCreatedAt()
         );
     }
+
+
+    @Transactional(readOnly = true)
+    public List<MachineStatsResponse> getMachineMaintenanceStats() {
+        return machineRepository.fetchMachineMaintenanceStatsRaw()
+                .stream()
+                .map(row -> new MachineStatsResponse(
+                        ((Number) row[0]).longValue(),
+                        (String) row[1],
+                        (String) row[2],
+                        (String) row[3],
+                        (String) row[4],
+                        ((Number) row[5]).longValue(),
+                        ((Number) row[6]).longValue(),
+                        ((Number) row[7]).longValue(),
+                        ((Number) row[8]).longValue(),
+                        row[9] != null ? ((Number) row[9]).doubleValue() : 0.0
+                ))
+                .toList();
+    }
+
 }
